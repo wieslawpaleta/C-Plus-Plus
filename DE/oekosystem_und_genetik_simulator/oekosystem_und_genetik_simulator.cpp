@@ -6,7 +6,7 @@
 #include <cmath>        // Einbinden von mathematischen Funktionen wie std::abs (Dołączenie funkcji matematycznych jak std::abs)
 #include <fstream>      // Einbinden der Datei-Stream-Bibliothek für CSV-Export (Dołączenie biblioteki strumieni plikowych do eksportu CSV)
 
-// Struktur zur Speicherung der Statistik  eines Simulationsschritts (Struktura do przechowywania statystyk jednego kroku symulacji)
+// Struktur zur Speicherung der Statistik eines Simulationsschritts (Struktura do przechowywania statystyk jednego kroku symulacji)
 struct StatistikEintrag {
     int schritt;                 // Nummer des Simulationsschritts (Numer kroku symulacji)
     size_t anzahlOrganismen;     // Anzahl lebender Organismen (Liczba żywych organizmów)
@@ -196,15 +196,15 @@ public:
     }
 };
 
-// Klasse zur Verwaltung des Oekosystems und Statistiken (Klasa zarządzająca ekosystemem i statystykami)
+// Klasse zur Verwaltung des Oekosystems, Statistiken und CSV-Export (Klasa zarządzająca ekosystemem, statystykami i eksportem CSV)
 class Welt {
 private:
     int groesse;                                   // Weltgröße (Rozmiar świata)
     std::vector<Organismus> organismen;            // Liste aller Organismen (Lista wszystkich organizmów)
     std::vector<Nahrung> nahrungen;                // Liste aller Nahrungsquellen (Lista wszystkich źródeł jedzenia)
-    std::vector<StatistikEintrag> statistikHistorie; // Speichert alle Statistik-Daten fuer CSV
+    std::vector<StatistikEintrag> statistikHistorie; // Speichert alle Statistik-Daten für CSV (Przechowuje wszystkie dane statystyczne do CSV)
 
-    int aktuelllerSchritt = 0;                      // Zählt den aktuellen Simulationsschritt (Liczy aktualny krok symulacji)
+    int aktuellerSchritt = 0;                      // Zählt den aktuellen Simulationsschritt (Liczy aktualny krok symulacji)
     int gesamtGeburten = 0;                        // Zählt Gesamtzahl der Geburten (Liczy łączną liczbę narodzin)
     int gesamtTode = 0;                            // Zählt Gesamtzahl der Tode (Liczy łączną liczbę zgonów)
     int gesamtGegessen = 0;                        // Zählt verzehrte Nahrungseinheiten (Liczy spożyte jednostki jedzenia)
@@ -260,7 +260,7 @@ public:
         std::cout << "-------------------------------" << std::endl; // Trennlinie (Linia oddzielająca)
     }
 
-// Berechnet Statistiken, zeigt sie an und speichert sie in der Historie (Oblicza statystyki, wyświetla je i zapisuje w historii)
+    // Berechnet Statistiken, zeigt sie an und speichert sie in der Historie (Oblicza statystyki, wyświetla je i zapisuje w historii)
     void statistikenErfassenUndAnzeigen() {
         double durchschnittsEnergie = 0.0;         // Variable für Durchschnittsenergie (Zmienna na średnią energię)
         double durchschnittsSicht = 0.0;           // Variable für Durchschnittssicht (Zmienna na średni zasięg wzroku)
@@ -316,30 +316,23 @@ public:
         // Alle gespeicherten Zeilen durchlaufen und schreiben (Przejdź przez wszystkie zapisane wiersze i zapisz je)
         for (const auto& eintrag : statistikHistorie) {
             datei << eintrag.schritt << ","
-                  << eintrag
+                  << eintrag.anzahlOrganismen << ","
+                  << eintrag.anzahlNahrung << ","
+                  << eintrag.gesamtGeburten << ","
+                  << eintrag.gesamtTode << ","
+                  << eintrag.gesamtGegessen << ","
+                  << eintrag.durchschnittsEnergie << ","
+                  << eintrag.durchschnittsSicht << "\n"; // Werte durch Kommas getrennt schreiben (Zapisz wartości oddzielone przecinkami)
         }
--- tu skończyłem 
 
-        if (!organismen.empty()) {                 // Prüfen, ob Vektor nicht leer ist (Sprawdzenie, czy wektor nie jest pusty)
-            int gesamtEnergie = 0;                 // Summe aller Energien (Suma wszystkich energii)
-            int gesamtSicht = 0;                   // Summe aller Sichtweiten (Suma wszystkich zasięgów widzenia)
-            for (const auto& o : organismen) {     // Durchlaufe alle Organismen (Przejdź przez wszystkie organizmy)
-                gesamtEnergie += o.getEnergie();   // Addiere Energiewerte (Dodaj wartości energii)
-                gesamtSicht += o.getSichtweite();  // Addiere Sichtweiten (Dodaj zasięgi widzenia)
-            }
-            double durchschnittsEnergie = static_cast<double>(gesamtEnergie) / organismen.size(); // Durchschnitt berechnen (Oblicz średnią)
-            double durchschnittsSicht = static_cast<double>(gesamtSicht) / organismen.size();     // Mittlere Sichtweite berechnen (Oblicz średni zasięg widzenia)
-            std::cout << "Durchschnittsenergie (Średnia energia):   " << durchschnittsEnergie << std::endl; // Ausgabe (Wyjście)
-            std::cout << "Durchschnittssicht (Średni zasięg wzroku): " << durchschnittsSicht << std::endl; // Ausgabe (Wyjście)
-        } else {
-            std::cout << "Durchschnittsenergie (Średnia energia): 0" << std::endl; // Fallback wenn alle tot (Wartość zapasowa, gdy wszyscy nie żyją)
-        }
-        std::cout << "==================================================" << std::endl; // Trennlinie (Linia oddzielająca)
+        datei.close();                             // Schließt die Datei sauber (Zamyka plik w bezpieczny sposób)
+        std::cout << "CSV-Daten erfolgreich exportiert nach (Dane CSV pomyślnie wyeksportowano do): " << dateiName << std::endl;
     }
 
     // Hauptsimulationsschritt (Główny krok symulacji)
     void simulieren() {
-        std::cout << "\n--- Simulationsschritt gestartet (Rozpoczęto krok symulacji) ---" << std::endl;
+        aktuellerSchritt++;                        // Schrittzähler um 1 erhöhen (Zwiększ licznik kroków o 1)
+        std::cout << "\n--- Simulationsschritt " << aktuellerSchritt << " gestartet (Rozpoczęto krok symulacji) ---" << std::endl;
         
         nahrungSpawnen(3);                         // 3 neue Nahrungsstücke spawnen (Generowanie 3 nowych kawałków jedzenia)
 
@@ -389,7 +382,7 @@ public:
 
 // Hauptfunktion des Programms (Główna funkcja programu)
 int main() {
-    std::cout << "--- Oekosystem Simulator: Schritt 10 (Genetik & Sichtweite) ---" << std::endl;
+    std::cout << "--- Oekosystem Simulator: Schritt 11 (CSV-Export) ---" << std::endl;
 
     Welt meineWelt(9);                             // Erstelle Welt 10x10 (0 bis 9) (Stwórz świat 10x10 od 0 do 9)
     
@@ -398,11 +391,13 @@ int main() {
 
     meineWelt.visualisieren();                     // Weltkarte initial anzeigen (Wyświetl mapę świata początkową)
 
-    for (int i = 0; i < 5; ++i) {                  // Schleife für 5 Simulationsschritte (Pętla dla 5 kroków symulacji)
+    for (int i = 0; i < 10; ++i) {                 // Schleife für 10 Simulationsschritte (Pętla dla 10 kroków symulacji)
         meineWelt.simulieren();                    // Schritt ausführen (Wykonaj krok)
         meineWelt.visualisieren();                 // Karte nach dem Schritt anzeigen (Wyświetl mapę po kroku)
-        meineWelt.statistikenAnzeigen();           // Statistiken nach jedem Schritt anzeigen (Wyświetl statystyki po każdym kroku)
+        meineWelt.statistikenErfassenUndAnzeigen(); // Statistiken erfassen und anzeigen (Zbierz i wyświetl statystyki)
     }
+
+    meineWelt.exportiereAlsCSV("simulation_daten.csv"); // Speichert alle Daten als CSV-Datei (Zapisuje wszystkie dane jako plik CSV)
 
     return 0;                                      // Programm erfolgreich beendet (Program zakończony pomyślnie)
 }
