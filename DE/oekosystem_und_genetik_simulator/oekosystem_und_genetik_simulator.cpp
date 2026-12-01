@@ -9,13 +9,15 @@
 // Struktur zur Speicherung der Statistik eines Simulationsschritts (Struktura do przechowywania statystyk jednego kroku symulacji)
 struct StatistikEintrag {
     int schritt;                 // Nummer des Simulationsschritts (Numer kroku symulacji)
-    size_t anzahlOrganismen;     // Anzahl lebender Organismen (Liczba żywych organizmów)
+    size_t anzahlOrganismen;     // Anzahl lebender Beute-Organismen (Liczba żywych organizmów-ofiar)
+    size_t anzahlRaeuber;        // Anzahl lebender Raubtiere (Liczba żywych drapieżników)
     size_t anzahlNahrung;        // Anzahl verfügbarer Nahrung (Liczba dostępnego jedzenia)
     int gesamtGeburten;          // Kumulierte Geburten (Skumulowane narodziny)
-    int gesamtTode;              // Kumulierte Tode (Skumulowane zgony)
+    int gesamtTode;              // Kumulierte Tode von Organismen (Skumulowane zgony organizmów)
+    int gesamtErbeutet;          // Kumulierte erbeutete Organismen (Skumulowana liczba upolowanych ofiar)
     int gesamtGegessen;          // Kumulierte verzehrte Nahrung (Skumulowane zjedzone jedzenie)
-    double durchschnittsEnergie; // Durchschnittliche Energie (Średnia energia)
-    double durchschnittsSicht;   // Durchschnittliche Sichtweite (Średni zasięg widzenia)
+    double durchschnittsEnergie; // Durchschnittliche Energie der Organismen (Średnia energia organizmów)
+    double durchschnittsSicht;   // Durchschnittliche Sichtweite der Organismen (Średni zasięg widzenia organizmów)
 };
 
 // Klasse zur Darstellung der DNA eines Organismus (Klasa reprezentująca DNA organizmu)
@@ -87,6 +89,7 @@ private:
     int energie;     // Verbleibende Energiepunkte (Pozostałe punkty energii)
     int xPosition;   // Aktuelle X-Position im Raster (Aktualna pozycja X na siatce)
     int yPosition;   // Aktuelle Y-Position im Raster (Aktualna pozycja Y na siatce)
+    bool gefressen = false; // Markiert, ob der Organismus von einem Raubtier gefressen wurde (Oznacza, czy organizm został zjedzony przez drapieżnika)
 
 public:
     // Konstruktor für die Erstanstellung (Konstruktor dla pierwszej generacji)
@@ -167,6 +170,11 @@ public:
         energie += menge;                          // Addiert die Nahrungsenergie (Dodaje energię z jedzenia)
     }
 
+    // Markiert den Organismus als gefressen (Oznacza organizm jako zjedzony)
+    void markiereAlsGefressen() {
+        gefressen = true;                          // Setzt Flag auf true (Ustawia flagę na true)
+    }
+
     // Getter für X-Position (Getter dla pozycji X)
     int getX() const { return xPosition; }         // Gibt X zurück (Zwraca X)
     
@@ -179,9 +187,9 @@ public:
     // Getter für Sichtweite (Getter dla zasięgu widzenia)
     int getSichtweite() const { return dna.berechneSichtweite(); } // Gibt Sichtweite zurück (Zwraca zasięg widzenia)
 
-    // Prüft, ob der Organismus lebt (Sprawdza, czy organizm żyje)
+    // Prüft, ob der Organismus lebt und nicht gefressen wurde (Sprawdza, czy organizm żyje i nie został zjedzony)
     bool lebt() const {
-        return energie > 0;                        // Wahr, wenn Energie über 0 liegt (Prawda, gdy energia jest powyżej 0)
+        return energie > 0 && !gefressen;          // Lebt nur mit Energie und ohne gefressen worden zu sein (Żyje tylko z energią i bez bycia zjedzonym)
     }
 
     // Prüft, ob genug Energie für Fortpflanzung da ist (Sprawdza, czy jest dość energii na rozmnażanie)
@@ -196,6 +204,31 @@ public:
     }
 };
 
+// Klasse zur Darstellung eines Raubtiers im Oekosystem (Klasa reprezentująca drapieżnika w ekosystemie)
+class Raeuber {
+private:
+    int energie;                                   // Energie des Raubtiers (Energia drapieżnika)
+    int xPosition;                                 // X-Position des Raubtiers (Pozycja X drapieżnika)
+    int yPosition;                                 // Y-Position des Raubtiers (Pozycja Y drapieżnika)
+
+public:
+    // Konstruktor für Raubtier (Konstruktor drapieżnika)
+    Raeuber(int startEnergie, int startX, int startY)
+        : energie(startEnergie), xPosition(startX), yPosition(startY) {} // Initialisierungsliste (Lista inicjalizacyjna)
+
+    // Bewegt das Raubtier gezielt zur nächsten Beute oder zufällig (Porusza drapieżnikiem celowo do najbliższej ofiary lub losowo)
+    void jagenOderBewegen(const std::vector<Organismus>& beuteListe, int maxGrenze) {
+        if (beuteListe.empty()) {                  // Falls keine Beute vorhanden ist (Jeśli nie ma żadnej ofiary)
+            std::random_device rd;                 // Zufallsquelle (Źródło losowości)
+            std::mt19937 gen(rd());                // Generator (Generator)
+            std::uniform_int_distribution<> schritt(-1, 1); // Schrittweite -1, 0 oder 1 (Krok -1, 0 lub 1)
+            xPosition += schritt(gen);             // Zufälliger Schritt auf X (Losowy krok w osi X)
+            yPosition += schritt(gen);             // Zufälliger Schritt auf Y (Losowy krok w osi Y)
+        } else {
+            const Organismus* naechsteBeute = nullptr; // Zeiger auf nächste Beute (Wskaźnik na najbliższą ofiarę)
+            int kleinsteDistanz = 1000000;         // Startwert für minimale Distanz (Wartość początkowa minimalnego dystansu)
+            
+--
 // Klasse zur Verwaltung des Oekosystems, Statistiken und CSV-Export (Klasa zarządzająca ekosystemem, statystykami i eksportem CSV)
 class Welt {
 private:
