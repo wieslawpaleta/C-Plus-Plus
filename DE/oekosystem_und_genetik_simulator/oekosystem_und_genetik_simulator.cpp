@@ -227,8 +227,45 @@ public:
         } else {
             const Organismus* naechsteBeute = nullptr; // Zeiger auf nächste Beute (Wskaźnik na najbliższą ofiarę)
             int kleinsteDistanz = 1000000;         // Startwert für minimale Distanz (Wartość początkowa minimalnego dystansu)
-            
---
+
+            for (const auto& b : beuteListe) {     // Durchlaufe alle Beute-Organismen (Przejdź przez wszystkie organizmy-ofiary)
+                if (!b.lebt()) continue;           // Überspringe bereits tote/gefressene Beute (Pomiń już martwe/zjedzone ofiary)
+                int distanz = std::abs(b.getX() - xPosition) + std::abs(b.getY() - yPosition); // Distanz berechnen (Oblicz dystans)
+                if (distanz < kleinsteDistanz) {   // Nähere Beute gefunden (Znaleziono bliższą ofiarę)
+                    kleinsteDistanz = distanz;     // Aktualisiere Distanz (Zaktualizuj dystans)
+                    naechsteBeute = &b;            // Speichere Adresse der Beute (Zapisz adres ofiary)
+                }
+            }
+
+            if (naechsteBeute != nullptr) {        // Falls eine Beute gefunden wurde (Jeśli znaleziono ofiarę)
+                if (xPosition < naechsteBeute->getX()) xPosition += 1; // Schritt nach rechts (Krok w prawo)
+                else if (xPosition > naechsteBeute->getX()) xPosition -= 1; // Schritt nach links (Krok w lewo)
+
+                if (yPosition < naechsteBeute->getY()) yPosition += 1; // Schritt nach unten (Krok w dół)
+                else if (yPosition > naechsteBeute->getY()) yPosition -= 1; // Schritt nach oben (Krok w górę)
+            }
+        }
+
+        if (xPosition < 0) xPosition = 0;          // Linke Weltgrenze (Lewa granica świata)
+        if (xPosition > maxGrenze) xPosition = maxGrenze; // Rechte Weltgrenze (Prawa granica świata)
+        if (yPosition < 0) yPosition = 0;          // Untere Weltgrenze (Dolna granica świata)
+        if (yPosition > maxGrenze) yPosition = maxGrenze; // Obere Weltgrenze (Górna granica świata)
+
+        if (energie > 0) {                         // Energieverbrauch pro Schritt (Zużycie energii na krok)
+            energie -= 2;                          // Raubtiere verbrauchen 2 Energie pro Zug (Drapieżniki zużywają 2 energie na ruch)
+        }
+    }
+
+    // Erhöht Energie nach erfolgreicher Jagd (Zwiększa energię po udanym polowaniu)
+    void energieErhoehen(int menge) {
+        energie += menge;                          // Addiert Beute-Energie (Dodaje energię ze zdobyczy)
+    }
+
+    int getX() const { return xPosition; }         // Getter für X (Getter dla X)
+    int getY() const { return yPosition; }         // Getter für Y (Getter dla Y)
+    bool lebt() const { return energie > 0; }      // Prüft, ob Raubtier lebt (Sprawdza, czy drapieżnik żyje)
+};
+----
 // Klasse zur Verwaltung des Oekosystems, Statistiken und CSV-Export (Klasa zarządzająca ekosystemem, statystykami i eksportem CSV)
 class Welt {
 private:
