@@ -85,10 +85,10 @@ public:
 // Klasse zur Darstellung eines Organismus im Oekosystem (Klasa reprezentująca organizm w ekosystemie)
 class Organismus {
 private:
-    DNA dna;         // Das DNA-Objekt des Organismus (Obiekt DNA organizmu)
-    int energie;     // Verbleibende Energiepunkte (Pozostałe punkty energii)
-    int xPosition;   // Aktuelle X-Position im Raster (Aktualna pozycja X na siatce)
-    int yPosition;   // Aktuelle Y-Position im Raster (Aktualna pozycja Y na siatce)
+    DNA dna;             // Das DNA-Objekt des Organismus (Obiekt DNA organizmu)
+    int energie;         // Verbleibende Energiepunkte (Pozostałe punkty energii)
+    int xPosition;       // Aktuelle X-Position im Raster (Aktualna pozycja X na siatce)
+    int yPosition;       // Aktuelle Y-Position im Raster (Aktualna pozycja Y na siatce)
     bool gefressen = false; // Markiert, ob der Organismus von einem Raubtier gefressen wurde (Oznacza, czy organizm został zjedzony przez drapieżnika)
 
 public:
@@ -265,18 +265,20 @@ public:
     int getY() const { return yPosition; }         // Getter für Y (Getter dla Y)
     bool lebt() const { return energie > 0; }      // Prüft, ob Raubtier lebt (Sprawdza, czy drapieżnik żyje)
 };
-----
+
 // Klasse zur Verwaltung des Oekosystems, Statistiken und CSV-Export (Klasa zarządzająca ekosystemem, statystykami i eksportem CSV)
 class Welt {
 private:
     int groesse;                                   // Weltgröße (Rozmiar świata)
-    std::vector<Organismus> organismen;            // Liste aller Organismen (Lista wszystkich organizmów)
+    std::vector<Organismus> organismen;            // Liste aller Beute-Organismen (Lista wszystkich organizmów-ofiar)
+    std::vector<Raeuber> raeuberListe;             // Liste aller Raubtiere (Lista wszystkich drapieżników)
     std::vector<Nahrung> nahrungen;                // Liste aller Nahrungsquellen (Lista wszystkich źródeł jedzenia)
     std::vector<StatistikEintrag> statistikHistorie; // Speichert alle Statistik-Daten für CSV (Przechowuje wszystkie dane statystyczne do CSV)
 
     int aktuellerSchritt = 0;                      // Zählt den aktuellen Simulationsschritt (Liczy aktualny krok symulacji)
     int gesamtGeburten = 0;                        // Zählt Gesamtzahl der Geburten (Liczy łączną liczbę narodzin)
     int gesamtTode = 0;                            // Zählt Gesamtzahl der Tode (Liczy łączną liczbę zgonów)
+    int gesamtErbeutet = 0;                        // Zählt erbeutete Organismen (Liczy upolowane organizmy)
     int gesamtGegessen = 0;                        // Zählt verzehrte Nahrungseinheiten (Liczy spożyte jednostki jedzenia)
 
 public:
@@ -286,6 +288,11 @@ public:
     // Fügt Organismus hinzu (Dodaje organizm)
     void organismusHinzufuegen(const Organismus& org) {
         organismen.push_back(org);                 // Hinzufügen zum Vektor (Dodanie do wektora)
+    }
+
+    // Fügt Raubtier hinzu (Dodaje drapieżnika)
+    void raeuberHinzufuegen(const Raeuber& r) {
+        raeuberListe.push_back(r);                 // Hinzufügen zum Raubtier-Vektor (Dodanie do wektora drapieżników)
     }
 
     // Methode zum automatischen Generieren von Nahrung (Metoda do automatycznego generowania jedzenia)
@@ -323,6 +330,13 @@ public:
                     }
                 }
 
+                for (const auto& r : raeuberListe) { // Gehe durch alle Raubtiere (Przejdź przez wszystkie drapieżniki)
+                    if (r.getX() == x && r.getY() == y) {
+                        symbol = 'R';              // Raubtier-Symbol hat Priorität in der Anzeige (Symbol drapieżnika ma priorytet w widoku)
+                        break;                     // Schleife abbrechen (Przerwanie pętli)
+                    }
+                }
+
                 std::cout << symbol << " ";        // Zeichen ausgeben gefolgt von Leerzeichen (Wypisanie znaku ze spacją)
             }
             std::cout << std::endl;                // Neue Zeile nach jeder Reihe (Nowa linia po każdym wierszu)
@@ -346,25 +360,27 @@ public:
             durchschnittsSicht = static_cast<double>(gesamtSicht) / organismen.size();     // Mittlere Sichtweite berechnen (Oblicz średni zasięg widzenia)
         }
 
-        // Neuen Datensatz für diesen Schritt erstellen (Tworzenie nowego rekordu danych dla tego kroku)
         StatistikEintrag eintrag;                  // Struktur-Objekt anlegen (Utworzenie obiektu struktury)
         eintrag.schritt = aktuellerSchritt;        // Aktuellen Schritt speichern (Zapisz aktualny krok)
         eintrag.anzahlOrganismen = organismen.size(); // Organismenanzahl speichern (Zapisz liczbę organizmów)
+        eintrag.anzahlRaeuber = raeuberListe.size(); // Raubtieranzahl speichern (Zapisz liczbę drapieżników)
         eintrag.anzahlNahrung = nahrungen.size();  // Nahrungsanzahl speichern (Zapisz liczbę jedzenia)
         eintrag.gesamtGeburten = gesamtGeburten;   // Geburten speichern (Zapisz narodziny)
         eintrag.gesamtTode = gesamtTode;           // Tode speichern (Zapisz zgony)
+        eintrag.gesamtErbeutet = gesamtErbeutet;   // Erbeutete speichern (Zapisz upolowane)
         eintrag.gesamtGegessen = gesamtGegessen;   // Gegessenes speichern (Zapisz zjedzone)
         eintrag.durchschnittsEnergie = durchschnittsEnergie; // Energie speichern (Zapisz energię)
         eintrag.durchschnittsSicht = durchschnittsSicht;     // Sichtweite speichern (Zapisz zasięg wzroku)
         statistikHistorie.push_back(eintrag);      // Eintrag zur Historie hinzufügen (Dodaj wpis do historii)
 
-        // Ausgabe in der Konsole (Wyświetlenie w konsoli)
         std::cout << "=== OEKOSYSTEM STATISTIKEN (STATYSTYKI EKOSYSTEMU) ===" << std::endl; // Titel (Tytuł)
         std::cout << "Schritt (Krok):                        " << aktuellerSchritt << std::endl; // Schritt (Krok)
-        std::cout << "Lebende Organismen (Żyjące organizmy): " << organismen.size() << std::endl; // Anzahl (Liczba)
+        std::cout << "Lebende Organismen (Żyjące organizmy): " << organismen.size() << std::endl; // Organismen (Organizmy)
+        std::cout << "Lebende Raubtiere (Żyjące drapieżniki): " << raeuberListe.size() << std::endl; // Raubtiere (Drapieżniki)
         std::cout << "Verfügbare Nahrung (Dostępne jedzenie): " << nahrungen.size() << std::endl; // Nahrung (Jedzenie)
         std::cout << "Gesamte Geburten (Łączne narodziny):   " << gesamtGeburten << std::endl; // Geburten (Narodziny)
         std::cout << "Gesamte Tode (Łączne zgony):         " << gesamtTode << std::endl;     // Tode (Zgony)
+        std::cout << "Erbeutete Tiere (Upolowane ofiary):    " << gesamtErbeutet << std::endl; // Erbeutet (Upolowane)
         std::cout << "Verzehrte Nahrung (Zjedzone jedzenie): " << gesamtGegessen << std::endl; // Gegessen (Zjedzone)
         std::cout << "Durchschnittsenergie (Średnia energia):   " << durchschnittsEnergie << std::endl; // Energie (Energia)
         std::cout << "Durchschnittssicht (Średni zasięg wzroku): " << durchschnittsSicht << std::endl; // Sicht (Wzrok)
@@ -380,16 +396,16 @@ public:
             return;                                // Methode abbrechen (Zakończ metodę)
         }
 
-        // CSV-Kopfzeile schreiben (Zapisz nagłówek kolumn CSV)
-        datei << "Schritt,Organismen,Nahrung,Geburten,Tode,Gegessen,DurchschnittsEnergie,DurchschnittsSicht\n";
+        datei << "Schritt,Organismen,Raeuber,Nahrung,Geburten,Tode,Erbeutet,Gegessen,DurchschnittsEnergie,DurchschnittsSicht\n"; // CSV-Kopfzeile (Nagłówek CSV)
 
-        // Alle gespeicherten Zeilen durchlaufen und schreiben (Przejdź przez wszystkie zapisane wiersze i zapisz je)
-        for (const auto& eintrag : statistikHistorie) {
+        for (const auto& eintrag : statistikHistorie) { // Alle Einträge schreiben (Zapisz wszystkie wpisy)
             datei << eintrag.schritt << ","
                   << eintrag.anzahlOrganismen << ","
+                  << eintrag.anzahlRaeuber << ","
                   << eintrag.anzahlNahrung << ","
                   << eintrag.gesamtGeburten << ","
                   << eintrag.gesamtTode << ","
+                  << eintrag.gesamtErbeutet << ","
                   << eintrag.gesamtGegessen << ","
                   << eintrag.durchschnittsEnergie << ","
                   << eintrag.durchschnittsSicht << "\n"; // Werte durch Kommas getrennt schreiben (Zapisz wartości oddzielone przecinkami)
@@ -407,12 +423,28 @@ public:
         nahrungSpawnen(3);                         // 3 neue Nahrungsstücke spawnen (Generowanie 3 nowych kawałków jedzenia)
 
         for (auto& org : organismen) {
-            org.bewegenZurNahrung(nahrungen, groesse); // Organismus bewegt sich im Rahmen seiner Sichtweite (Organizm porusza się w ramach swojego zasięgu widzenia)
+            org.bewegenZurNahrung(nahrungen, groesse); // Organismus bewegt sich zur Nahrung (Organizm porusza się do jedzenia)
+        }
+
+        for (auto& raeuber : raeuberListe) {
+            raeuber.jagenOderBewegen(organismen, groesse); // Raubtier jagt Beute oder bewegt sich (Drapieżnik poluje na ofiarę lub porusza się)
+        }
+
+        // Jagd prüfen: Steht ein Raubtier auf einem Organismus? (Sprawdź polowanie: Czy drapieżnik stoi na organizmie?)
+        for (auto& raeuber : raeuberListe) {
+            for (auto& org : organismen) {
+                if (org.lebt() && raeuber.getX() == org.getX() && raeuber.getY() == org.getY()) {
+                    org.markiereAlsGefressen();    // Beute markieren (Oznacz ofiarę jako zjedzoną)
+                    raeuber.energieErhoehen(25);   // Raubtier erhält 25 Energie (Drapieżnik zyskuje 25 energii)
+                    gesamtErbeutet++;               // Erbeutet-Zähler erhöhen (Zwiększ licznik upolowanych ofiar)
+                    std::cout << "Ein Raubtier hat einen Organismus erbeutet! (Drapieżnik upolował organizm!)" << std::endl;
+                }
+            }
         }
 
         for (auto orgIt = organismen.begin(); orgIt != organismen.end(); ++orgIt) {
             for (auto nahIt = nahrungen.begin(); nahIt != nahrungen.end(); ) {
-                if (orgIt->getX() == nahIt->xPosition && orgIt->getY() == nahIt->yPosition) {
+                if (orgIt->lebt() && orgIt->getX() == nahIt->xPosition && orgIt->getY() == nahIt->yPosition) {
                     orgIt->energieErhoehen(nahIt->energieWert); // Energie aufstocken (Doładowanie energii)
                     std::cout << "Ein Organismus hat Nahrung gefunden! (Organizm znalazł jedzenie!)" << std::endl;
                     gesamtGegessen++;              // Zähler für verzehrte Nahrung erhöhen (Zwiększenie licznika zjedzonego jedzenia)
@@ -439,25 +471,33 @@ public:
         
         organismen.erase(
             std::remove_if(organismen.begin(), organismen.end(), [](const Organismus& o) {
-                return !o.lebt();                  // Tote Organismen entfernen (Usunięcie martwych organizmów)
+                return !o.lebt();                  // Tote oder gefressene Organismen entfernen (Usuń martwe lub zjedzone organizmy)
             }),
             organismen.end()
         );
 
         size_t anzahlNachher = organismen.size();  // Größe nach dem Filtern (Rozmiar po filtrowaniu)
-        size_t gestorbenInDiesemSchritt = anzahlVorher - anzahlNachher; // Differenz ist die Zahl der Tode (Różnica to liczba zgonów)
+        size_t gestorbenInDiesemSchritt = anzahlVorher - anzahlNachher; // Differenz ist die Zahl der Tode/Verluste (Różnica to liczba ubytków)
         gesamtTode += gestorbenInDiesemSchritt;    // Zum Gesamtzähler addieren (Dodanie do całkowitego licznika)
+
+        raeuberListe.erase(
+            std::remove_if(raeuberListe.begin(), raeuberListe.end(), [](const Raeuber& r) {
+                return !r.lebt();                  // Verhungerte Raubtiere entfernen (Usuń drapieżniki, które straciły całą energię)
+            }),
+            raeuberListe.end()
+        );
     }
 };
 
 // Hauptfunktion des Programms (Główna funkcja programu)
 int main() {
-    std::cout << "--- Oekosystem Simulator: Schritt 11 (CSV-Export) ---" << std::endl;
+    std::cout << "--- Oekosystem Simulator: Schritt 12 (Raeuber) ---" << std::endl;
 
     Welt meineWelt(9);                             // Erstelle Welt 10x10 (0 bis 9) (Stwórz świat 10x10 od 0 do 9)
     
-    meineWelt.organismusHinzufuegen(Organismus(10, 45, 2, 2)); // Organismus 1 mit 10 Basen DNA (Organizm 1 z 10 zasadami DNA)
-    meineWelt.organismusHinzufuegen(Organismus(10, 45, 7, 7)); // Organismus 2 mit 10 Basen DNA (Organizm 2 z 10 zasadami DNA)
+    meineWelt.organismusHinzufuegen(Organismus(10, 45, 2, 2)); // Organismus 1 hinzufügen (Dodaj organizm 1)
+    meineWelt.organismusHinzufuegen(Organismus(10, 45, 7, 7)); // Organismus 2 hinzufügen (Dodaj organizm 2)
+    meineWelt.raeuberHinzufuegen(Raeuber(30, 5, 5));          // Raubtier hinzufügen (Dodaj drapieżnika)
 
     meineWelt.visualisieren();                     // Weltkarte initial anzeigen (Wyświetl mapę świata początkową)
 
