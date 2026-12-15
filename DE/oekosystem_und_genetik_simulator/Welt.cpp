@@ -134,3 +134,72 @@ void Welt::exportiereAlsCSV(const std::string& dateiName) const {
     datei.close();                                 // Schließt Datei (Zamyka plik)
     std::cout << "CSV exportiert nach (Wyeksportowano CSV do): " << dateiName << std::endl; // Bestätigung (Potwierdzenie)
 }
+
+// Führt einen vollständigen Simulationsschritt aus (Wykonuje pełny krok symulacji)
+void Welt::simulieren() {
+    aktuellerSchritt++;                            // Erhöht Schrittzähler (Zwiększa licznik kroków)
+    std::cout << "\n--- Simulationsschritt " << aktuellerSchritt << " gestartet (Rozpoczęto krok symulacji) ---" << std::endl; // Info (Info)
+
+    nahrungSpawnen(3);                             // Neue Nahrung spawnen (Generuje nowe jedzenie)
+
+    for (auto& org : organismen) {                 // Beute bewegt sich (Ofiary się poruszają)
+        org.bewegenZurNahrung(nahrungen, groesse); // Gezielte Bewegung (Celowy ruch)
+    }
+
+    for (auto& raeuber : raeuberListe) {             // Raubtiere bewegen/jagen (Drapieżniki ruszają się/polują)
+        raeuber.jagenOderBewegen(organismen, groesse); // Jagdzug (Tura polowania)
+    }
+
+    for (auto& raeuber : raeuberListe) {             // Prüft erfolgreiche Jagden (Sprawdza udane polowania)
+        for (auto& org : organismen) {             // Prüft jeden Organismus (Sprawdza każdy organizm)
+            if (org.lebt() && raeuber.getX() == org.getX() && raeuber.getY() == org.getY()) { // Gleiche Position (Ta sama pozycja)
+                org.markiereAlsGefressen();        // Organismus als gefressen markieren (Oznacza organizm jako zjedzony)
+                raeuber.energieErhoehen(25);       // Energie für Raubtier (Energia dla drapieżnika)
+                gesamtErbeutet++;                   // Beutezähler erhöhen (Zwiększa licznik upolowanych)
+                std::cout << "Raubtier hat Beute gefangen! (Drapieżnik złapał ofiarę!)" << std::endl; // Meldung (Komunikat)
+            }
+        }
+    }
+
+    for (auto orgIt = organismen.begin(); orgIt != organismen.end(); ++orgIt) { // Nahrungsaufnahme (Pobieranie pokarmu)
+        for (auto nahIt = nahrungen.begin(); nahIt != nahrungen.end(); ) { // Durchläuft Nahrung (Przegląda jedzenie)
+            if (orgIt->lebt() && orgIt->getX() == nahIt->xPosition && orgIt->getY() == nahIt->yPosition) { // Treffer (Trafienie)
+                orgIt->energieErhoehen(nahIt->energieWert); // Energie erhöhen (Zwiększa energię)
+                std::cout << "Organismus hat Nahrung gefunden! (Organizm znalazł jedzenie!)" << std::endl; // Meldung (Komunikat)
+                gesamtGegessen++;                  // Nahrungszähler erhöhen (Zwiększa licznik zjedzonego jedzenia)
+                nahIt = nahrungen.erase(nahIt);    // Nahrung entfernen (Usuwa jedzenie)
+            } else {
+                ++nahIt;                           // Nächstes Nahrungsstück (Następny kawałek jedzenia)
+            }
+        }
+    }
+
+    std::vector<Organismus> neueOrganismen;        // Puffer für Nachkommen (Bufor na potomków)
+    for (auto& org : organismen) {                 // Prüft Fortpflanzung (Sprawdza rozmnażanie)
+        if (org.lebt() && org.kannReproduzieren()) { // Genug Energie (Wystarczająco energii)
+            neueOrganismen.push_back(org.reproduzieren()); // Nachkomme erzeugen (Tworzy potomka)
+            gesamtGeburten++;                      // Geburtenzähler erhöhen (Zwiększa licznik narodzin)
+            std::cout << "Organismus hat sich fortgepflanzt! (Organizm się rozmnożył!)" << std::endl; // Meldung (Komunikat)
+        }
+    }
+    for (const auto& baby : neueOrganismen) {      // Fügt Nachkommen hinzu (Dodaje potomków)
+        organismen.push_back(baby);                // In Hauptvektor einfügen (Wstawia do głównego wektora)
+    }
+
+    size_t anzahlVorher = organismen.size();       // Anzahl vor Bereinigung (Liczba przed czyszczeniem)
+    organismen.erase(
+        std::remove_if(organismen.begin(), organismen.end(), [](const Organismus& o) { // Prädikat für Tote (Predykat dla martwych)
+            return !o.lebt();                      // Entfernt tote/gefressene Tiere (Usuwa martwe/zjedzone zwierzęta)
+        }),
+        organismen.end()
+    );
+    size_t anzahlNachher = organismen.size();      // Anzahl nach Bereinigung (Liczba po czyszczeniem)
+    gesamtTode += static_cast<int>(anzahlVorher - anzahlNachher); // Aktualisiert Todeszähler (Aktualizuje licznik zgonów)
+
+    raeuberListe.erase(
+        std::remove_if(raeuberListe.begin(), raeuberListe.end(), [](const Raeuber& r) { // Prädikat für Raubtiere (Predykat dla drapieżników)
+            return !r.lebt();                      // Entfernt verhungerte Raubtiere (Usuwa zagłodzone drapieżniki)
+        }),
+        raeuberListe.end()
+    );
+}
